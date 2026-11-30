@@ -17,6 +17,10 @@ const PKG_PATH = join(
   ROOT,
   "supabase/data/generated/l2e-expanded-weeks-0.3.13.package.json"
 );
+const WEEKS911_PKG_PATH = join(
+  ROOT,
+  "supabase/data/generated/l2e-weeks-9-11-0.3.40.package.json"
+);
 
 const SERVER_MARKED = new Set([
   "single-choice",
@@ -98,4 +102,44 @@ test("publication rejects package/catalogue mismatch signals in fixture", () => 
   delete block.content.questionId;
   const { issues } = markingManifest(broken);
   assert.ok(issues.some((i) => i.includes("missing questionId")));
+});
+
+test("generated L2E 0.3.40 Weeks 9-11 package produces a coherent marking manifest", () => {
+  const pkg = JSON.parse(readFileSync(WEEKS911_PKG_PATH, "utf8"));
+  const { issues, keys, activityPairs } = markingManifest(pkg);
+  assert.equal(issues.length, 0, issues.join("\n"));
+  assert.equal(activityPairs.size, 247);
+  assert.equal(pkg.version, "0.3.40");
+  assert.equal(pkg.activities.filter((a) => a.id.startsWith("week-9-")).length, 25);
+  assert.equal(pkg.activities.filter((a) => a.id.startsWith("week-10-")).length, 25);
+  assert.equal(pkg.activities.filter((a) => a.id.startsWith("week-11-")).length, 25);
+  assert.deepEqual(
+    pkg.weeks.map((week) => [week.id, week.metadata.status]),
+    [
+      ["week-1", "available"],
+      ["week-2", "available"],
+      ["week-3", "available"],
+      ["week-4", "available"],
+      ["week-5", "available"],
+      ["week-6", "available"],
+      ["week-7", "available"],
+      ["week-8", "available"],
+      ["week-9", "available"],
+      ["week-10", "available"],
+      ["week-11", "available"]
+    ]
+  );
+  assert.ok(keys.has("week-9-starter-q1"));
+  assert.ok(keys.has("week-9-problem-objective-solution-q1:x1"));
+  assert.ok(keys.has("week-9-reflection-q"));
+  assert.ok(keys.has("week-10-starter-q1"));
+  assert.ok(keys.has("week-10-productivity-vs-efficiency-q:x1"));
+  assert.ok(keys.has("week-10-reflection-q"));
+  assert.ok(keys.has("week-11-starter-q1"));
+  assert.ok(keys.has("week-11-measure-ways-q1:w1"));
+  assert.ok(keys.has("week-11-reflection-q"));
+  assert.ok(activityPairs.has("week-8-starter@0.1.0"));
+  assert.ok(activityPairs.has("week-9-reflection@0.1.0"));
+  assert.ok(activityPairs.has("week-10-reflection@0.1.0"));
+  assert.ok(activityPairs.has("week-11-reflection@0.1.0"));
 });

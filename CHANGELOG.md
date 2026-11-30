@@ -12,6 +12,13 @@ MVP baseline: hub registration, Week 1 catalogue publication, and evidence-only
 
 ### Added
 
+- L2E curriculum package `0.3.40` publishes Weeks 9–11 (business objectives,
+  investment reasons, benefits and measurement) and restores Week 8 as
+  available. Total activities 247. Migration
+  `20261130170000_publish_l2e_weeks_9_11_0_3_40`. Assignments for
+  `L2E-DELIVERY-A` are provisioned idempotently. Prior activity versions and
+  learner progress remain.
+
 - Week 5 revised catalogue questions are registered on activity version 1.2.0.
   Publication 0.2.35 replaced learner JSON without a new activity version, so
   `mark_formative_response` could not see the new classification keys and
