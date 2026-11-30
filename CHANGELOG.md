@@ -10,6 +10,14 @@ MVP baseline: hub registration, Week 1 catalogue publication, and evidence-only
 
 ## [Unreleased]
 
+### Changed
+
+- L2E curriculum package `0.3.41` republishes Weeks 1–11 with student-facing
+  AC/LO curriculum language removed from learner copy (activity IDs, question
+  keys and marking unchanged). Migration
+  `20261130200000_publish_l2e_student_facing_content_review_0_3_41`. Prior
+  activity versions and learner progress remain.
+
 ### Added
 
 - L2E curriculum package `0.3.40` publishes Weeks 9–11 (business objectives,

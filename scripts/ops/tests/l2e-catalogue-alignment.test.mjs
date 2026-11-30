@@ -21,6 +21,10 @@ const WEEKS911_PKG_PATH = join(
   ROOT,
   "supabase/data/generated/l2e-weeks-9-11-0.3.40.package.json"
 );
+const CONTENT_REVIEW_PKG_PATH = join(
+  ROOT,
+  "supabase/data/generated/l2e-student-facing-content-review-0.3.41.package.json"
+);
 
 const SERVER_MARKED = new Set([
   "single-choice",
@@ -142,4 +146,37 @@ test("generated L2E 0.3.40 Weeks 9-11 package produces a coherent marking manife
   assert.ok(activityPairs.has("week-9-reflection@0.1.0"));
   assert.ok(activityPairs.has("week-10-reflection@0.1.0"));
   assert.ok(activityPairs.has("week-11-reflection@0.1.0"));
+});
+
+test("generated L2E 0.3.41 student-facing content review package preserves ids and marking", () => {
+  const pkg = JSON.parse(readFileSync(CONTENT_REVIEW_PKG_PATH, "utf8"));
+  const baseline = JSON.parse(readFileSync(WEEKS911_PKG_PATH, "utf8"));
+  const { issues, keys, activityPairs } = markingManifest(pkg);
+  assert.equal(issues.length, 0, issues.join("\n"));
+  assert.equal(activityPairs.size, 247);
+  assert.equal(pkg.version, "0.3.41");
+  assert.deepEqual(
+    pkg.activities.map((a) => a.id).sort(),
+    baseline.activities.map((a) => a.id).sort()
+  );
+  assert.deepEqual(
+    pkg.weeks.map((week) => [week.id, week.metadata.status]),
+    [
+      ["week-1", "available"],
+      ["week-2", "available"],
+      ["week-3", "available"],
+      ["week-4", "available"],
+      ["week-5", "available"],
+      ["week-6", "available"],
+      ["week-7", "available"],
+      ["week-8", "available"],
+      ["week-9", "available"],
+      ["week-10", "available"],
+      ["week-11", "available"]
+    ]
+  );
+  assert.ok(keys.has("week-8-starter-q1"));
+  assert.ok(keys.has("week-9-starter-q1"));
+  assert.ok(keys.has("week-10-starter-q1"));
+  assert.ok(keys.has("week-11-starter-q1"));
 });
