@@ -25,6 +25,10 @@ const CONTENT_REVIEW_PKG_PATH = join(
   ROOT,
   "supabase/data/generated/l2e-student-facing-content-review-0.3.41.package.json"
 );
+const WEEK12_PKG_PATH = join(
+  ROOT,
+  "supabase/data/generated/l2e-week-12-0.3.42.package.json"
+);
 
 const SERVER_MARKED = new Set([
   "single-choice",
@@ -179,4 +183,45 @@ test("generated L2E 0.3.41 student-facing content review package preserves ids a
   assert.ok(keys.has("week-9-starter-q1"));
   assert.ok(keys.has("week-10-starter-q1"));
   assert.ok(keys.has("week-11-starter-q1"));
+});
+
+test("generated L2E 0.3.42 Week 12 package adds costs and drawbacks without changing earlier ids", () => {
+  const pkg = JSON.parse(readFileSync(WEEK12_PKG_PATH, "utf8"));
+  const baseline = JSON.parse(readFileSync(CONTENT_REVIEW_PKG_PATH, "utf8"));
+  const { issues, keys, activityPairs } = markingManifest(pkg);
+  assert.equal(issues.length, 0, issues.join("\n"));
+  assert.equal(activityPairs.size, 272);
+  assert.equal(pkg.version, "0.3.42");
+  assert.equal(pkg.activities.filter((a) => a.id.startsWith("week-12-")).length, 25);
+  const previousIds = baseline.activities.map((a) => a.id).sort();
+  const carriedIds = pkg.activities.map((a) => a.id).filter((id) => !id.startsWith("week-12-")).sort();
+  assert.deepEqual(carriedIds, previousIds);
+  assert.deepEqual(
+    pkg.weeks.map((week) => [week.id, week.metadata.status]),
+    [
+      ["week-1", "available"],
+      ["week-2", "available"],
+      ["week-3", "available"],
+      ["week-4", "available"],
+      ["week-5", "available"],
+      ["week-6", "available"],
+      ["week-7", "available"],
+      ["week-8", "available"],
+      ["week-9", "available"],
+      ["week-10", "available"],
+      ["week-11", "available"],
+      ["week-12", "available"]
+    ]
+  );
+  assert.ok(keys.has("week-12-starter-q1"));
+  assert.ok(keys.has("week-12-classify-costs-q1:c1"));
+  assert.ok(keys.has("week-12-compare-q1:f1"));
+  assert.ok(keys.has("week-12-reflection-q"));
+  assert.ok(activityPairs.has("week-11-reflection@0.1.0"));
+  assert.ok(activityPairs.has("week-12-reflection@0.1.0"));
+  for (const id of previousIds) {
+    const before = baseline.activities.find((a) => a.id === id);
+    const after = pkg.activities.find((a) => a.id === id);
+    assert.deepEqual(after, before, id);
+  }
 });

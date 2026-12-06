@@ -19,3 +19,4 @@ supabase/data/generated/*
 !supabase/data/generated/l2e-expanded-weeks-0.3.13.activity-ids.txt
 !supabase/data/generated/l2e-weeks-9-11-0.3.40.package.json
 !supabase/data/generated/l2e-weeks-9-11-0.3.40.activity-ids.txt
+!supabase/data/generated/l2e-week-12-0.3.42.package.json

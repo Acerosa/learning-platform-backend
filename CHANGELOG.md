@@ -10,6 +10,15 @@ MVP baseline: hub registration, Week 1 catalogue publication, and evidence-only
 
 ## [Unreleased]
 
+### Added
+
+- L2E curriculum package `0.3.42` publishes Week 12 (costs and drawbacks of
+  emerging technologies: hardware, software, training and change management).
+  Total activities 272. Migration
+  `20261206173000_publish_l2e_week_12_0_3_42`. Assignments for
+  `L2E-DELIVERY-A` are provisioned idempotently. Prior activity versions and
+  learner progress remain.
+
 ### Changed
 
 - L2E curriculum package `0.3.41` republishes Weeks 1–11 with student-facing
