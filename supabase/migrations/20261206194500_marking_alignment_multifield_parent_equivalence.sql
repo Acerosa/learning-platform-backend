@@ -490,7 +490,7 @@ create or replace function admin_api.validate_curriculum_publication_preflight(
 returns jsonb
 language plpgsql
 stable
-security invoker
+security definer
 set search_path = ''
 as $$
 begin
