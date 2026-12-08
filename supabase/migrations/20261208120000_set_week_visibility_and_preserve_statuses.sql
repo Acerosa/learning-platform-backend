@@ -15,6 +15,9 @@ declare
   v_package jsonb := p_incoming;
   v_prev_weeks jsonb := coalesce(p_previous->'weeks', '[]'::jsonb);
   v_prev_sessions jsonb := coalesce(p_previous->'sessions', '[]'::jsonb);
+  v_changed boolean := false;
+  v_weeks jsonb;
+  v_sessions jsonb;
 begin
   if p_incoming is null or jsonb_typeof(p_incoming) <> 'object' then
     return p_incoming;
@@ -23,73 +26,83 @@ begin
     return p_incoming;
   end if;
 
-  v_package := jsonb_set(
-    v_package,
-    '{weeks}',
-    (
-      select coalesce(jsonb_agg(
-        case
-          when prev.elem is null then incoming.elem
-          else jsonb_set(
-            incoming.elem,
-            '{metadata,status}',
-            to_jsonb(
-              coalesce(
-                nullif(btrim(prev.elem->'metadata'->>'status'), ''),
-                nullif(btrim(incoming.elem->'metadata'->>'status'), ''),
-                'planned'
-              )
-            ),
-            true
-          )
-        end
-        order by incoming.ordinality
-      ), '[]'::jsonb)
-      from jsonb_array_elements(coalesce(v_package->'weeks', '[]'::jsonb))
-        with ordinality as incoming(elem, ordinality)
-      left join lateral (
-        select value as elem
-        from jsonb_array_elements(v_prev_weeks) as value
-        where value->>'id' = incoming.elem->>'id'
-        limit 1
-      ) as prev on true
-    ),
-    true
-  );
+  -- Rebuild weeks only when an overlapping id would change status. Returning
+  -- p_incoming unchanged preserves content_hash for idempotent republishes.
+  select coalesce(jsonb_agg(
+    case
+      when prev_status is null
+        or prev_status is not distinct from nullif(btrim(incoming.elem->'metadata'->>'status'), '')
+        then incoming.elem
+      else jsonb_set(
+        incoming.elem,
+        '{metadata,status}',
+        to_jsonb(prev_status),
+        true
+      )
+    end
+    order by incoming.ordinality
+  ), '[]'::jsonb)
+  into v_weeks
+  from jsonb_array_elements(coalesce(v_package->'weeks', '[]'::jsonb))
+    with ordinality as incoming(elem, ordinality)
+  left join lateral (
+    select nullif(btrim(value->'metadata'->>'status'), '') as prev_status
+    from jsonb_array_elements(v_prev_weeks) as value
+    where value->>'id' = incoming.elem->>'id'
+    limit 1
+  ) as prev on true;
 
-  v_package := jsonb_set(
-    v_package,
-    '{sessions}',
-    (
-      select coalesce(jsonb_agg(
-        case
-          when prev.elem is null then incoming.elem
-          else jsonb_set(
-            incoming.elem,
-            '{metadata,status}',
-            to_jsonb(
-              coalesce(
-                nullif(btrim(prev.elem->'metadata'->>'status'), ''),
-                nullif(btrim(incoming.elem->'metadata'->>'status'), ''),
-                'planned'
-              )
-            ),
-            true
-          )
-        end
-        order by incoming.ordinality
-      ), '[]'::jsonb)
-      from jsonb_array_elements(coalesce(v_package->'sessions', '[]'::jsonb))
-        with ordinality as incoming(elem, ordinality)
-      left join lateral (
-        select value as elem
-        from jsonb_array_elements(v_prev_sessions) as value
-        where value->>'id' = incoming.elem->>'id'
-        limit 1
-      ) as prev on true
-    ),
-    true
-  );
+  if exists (
+    select 1
+    from jsonb_array_elements(coalesce(v_package->'weeks', '[]'::jsonb)) as incoming(elem)
+    join jsonb_array_elements(v_prev_weeks) as prev(elem)
+      on prev.elem->>'id' = incoming.elem->>'id'
+    where nullif(btrim(prev.elem->'metadata'->>'status'), '')
+      is distinct from nullif(btrim(incoming.elem->'metadata'->>'status'), '')
+  ) then
+    v_package := jsonb_set(v_package, '{weeks}', v_weeks, true);
+    v_changed := true;
+  end if;
+
+  select coalesce(jsonb_agg(
+    case
+      when prev_status is null
+        or prev_status is not distinct from nullif(btrim(incoming.elem->'metadata'->>'status'), '')
+        then incoming.elem
+      else jsonb_set(
+        incoming.elem,
+        '{metadata,status}',
+        to_jsonb(prev_status),
+        true
+      )
+    end
+    order by incoming.ordinality
+  ), '[]'::jsonb)
+  into v_sessions
+  from jsonb_array_elements(coalesce(v_package->'sessions', '[]'::jsonb))
+    with ordinality as incoming(elem, ordinality)
+  left join lateral (
+    select nullif(btrim(value->'metadata'->>'status'), '') as prev_status
+    from jsonb_array_elements(v_prev_sessions) as value
+    where value->>'id' = incoming.elem->>'id'
+    limit 1
+  ) as prev on true;
+
+  if exists (
+    select 1
+    from jsonb_array_elements(coalesce(v_package->'sessions', '[]'::jsonb)) as incoming(elem)
+    join jsonb_array_elements(v_prev_sessions) as prev(elem)
+      on prev.elem->>'id' = incoming.elem->>'id'
+    where nullif(btrim(prev.elem->'metadata'->>'status'), '')
+      is distinct from nullif(btrim(incoming.elem->'metadata'->>'status'), '')
+  ) then
+    v_package := jsonb_set(v_package, '{sessions}', v_sessions, true);
+    v_changed := true;
+  end if;
+
+  if not v_changed then
+    return p_incoming;
+  end if;
 
   return v_package;
 end;

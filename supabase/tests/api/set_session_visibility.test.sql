@@ -177,7 +177,7 @@ select ok(
       ),
       'Ada Author',
       'Riley Reviewer',
-      'visibility fixture A'
+      'Week visibility: fixture A'
     )
   ) = false,
   'fixture A publishes'
@@ -240,7 +240,7 @@ select ok(
       ),
       'Ada Author',
       'Riley Reviewer',
-      'planned week fixture'
+      'Week visibility: planned week fixture'
     )
   ) = false,
   'planned-week fixture publishes'
@@ -276,7 +276,7 @@ select ok(
       ),
       'Ada Author',
       'Riley Reviewer',
-      'visibility base 9.2.0'
+      'Week visibility: visibility base 9.2.0'
     )
   ) = false,
   'available-week base publishes as 9.2.0'
