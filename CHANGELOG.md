@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+- Week visibility post/unpost no longer depends on `publish_curriculum` marking
+  coverage. `admin_api.set_week_visibility` updates `week.metadata.status` on the
+  live catalogue (same pattern as session visibility). Content publishes preserve
+  existing week/session visibility statuses unless notes start with
+  `Week visibility:` / `Session visibility:`.
+
+
 All notable changes to the Learning Platform Backend are documented here.
 
 The project follows Semantic Versioning.
