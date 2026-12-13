@@ -28,7 +28,7 @@ def connect():
         host=os.environ.get("PGHOST", "127.0.0.1"),
         port=os.environ.get("PGPORT", "56322"),
         user=os.environ.get("PGUSER", "postgres"),
-        password=os.environ.get("PGPASSWORD", "postgres"),
+        password=os.environ.get("PGPASSWORD", ""),
         dbname=os.environ.get("PGDATABASE", "postgres"),
     )
 

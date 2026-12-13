@@ -734,7 +734,7 @@ as $$
 declare
   v_same boolean;
   v_other boolean;
-  v_conn text := 'host=127.0.0.1 dbname=postgres user=postgres password=postgres';
+  v_conn text := 'dbname=' || current_database();
 begin
   perform pg_catalog.pg_advisory_lock(
     pg_catalog.hashtextextended('curriculum-publication:integ-lock-a:course-a', 0)
@@ -742,14 +742,7 @@ begin
   begin
     perform dblink_connect('s1s3lock', v_conn);
   exception when others then
-    begin
-      perform dblink_connect(
-        's1s3lock',
-        'dbname=' || current_database() || ' user=postgres password=postgres'
-      );
-    exception when others then
-      return null;
-    end;
+    return null;
   end;
   select held into v_same
   from dblink(
