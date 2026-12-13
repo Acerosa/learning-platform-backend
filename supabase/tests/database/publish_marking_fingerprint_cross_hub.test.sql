@@ -3,6 +3,49 @@ create extension if not exists pgtap with schema extensions;
 set local search_path = extensions, public, pg_catalog;
 set local statement_timeout = '120s';
 
+-- CI seed does not publish Gateway L2E (migrations skip when the course is
+-- absent). Load the real generated package from this repo and insert it in
+-- this rolled-back transaction so L2E uses the same validate/preflight/S3
+-- path as every other hub — no allowlist.
+create temp table l2e_pkg_raw (body text);
+\copy l2e_pkg_raw from program 'python3 scripts/validation/print_generated_package_json.py l2e-week-12-0.3.42.package.json || python3 ../../scripts/validation/print_generated_package_json.py l2e-week-12-0.3.42.package.json'
+
+insert into platform.curriculum_publications (
+  hub_code, course_key, package_version, schema_version, source_package_version,
+  status, package, content_hash, author, reviewer, publication_notes,
+  published_by_auth_user_id, published_by_staff_reference
+)
+select
+  'l2e-exploring-emerging-digital-technologies',
+  'gateway-level-2-digital-it-skills',
+  '0.3.42',
+  '0.1.0',
+  '0.1.0',
+  'published',
+  convert_from(decode(btrim(raw.body), 'base64'), 'utf8')::jsonb,
+  encode(
+    extensions.digest(
+      convert_from(decode(btrim(raw.body), 'base64'), 'utf8')::jsonb::text,
+      'sha256'
+    ),
+    'hex'
+  ),
+  'L2E generated package (test load)',
+  'cross-hub fingerprint test',
+  'Rolled-back load of supabase/data/generated/l2e-week-12-0.3.42.package.json',
+  (select id from auth.users order by created_at nulls last, id limit 1),
+  'TEST-L2E-PACKAGE-LOAD'
+from l2e_pkg_raw as raw
+where raw.body is not null
+  and btrim(raw.body) <> ''
+  and jsonb_typeof(convert_from(decode(btrim(raw.body), 'base64'), 'utf8')::jsonb) = 'object'
+  and not exists (
+    select 1
+    from platform.curriculum_publications as publication
+    where publication.hub_code = 'l2e-exploring-emerging-digital-technologies'
+      and publication.status = 'published'
+  );
+
 select plan(11);
 
 -- Real seed packages in this repo (no hub-specific allowlists / exceptions).
