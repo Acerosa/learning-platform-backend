@@ -8,7 +8,7 @@ set local statement_timeout = '120s';
 -- (weeks 1–2 fixture; no host python — supabase test db has none) and insert
 -- it in this rolled-back transaction so L2E uses the same validate/preflight/S3
 -- path as every other hub — no allowlist.
-\ir fixtures/l2e_cross_hub_package.sql
+\ir l2e_cross_hub_package.inc
 
 insert into platform.curriculum_publications (
   hub_code, course_key, package_version, schema_version, source_package_version,
