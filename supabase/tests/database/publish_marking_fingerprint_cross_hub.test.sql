@@ -4,11 +4,11 @@ set local search_path = extensions, public, pg_catalog;
 set local statement_timeout = '120s';
 
 -- CI seed does not publish Gateway L2E (migrations skip when the course is
--- absent). Load the real generated package from this repo and insert it in
--- this rolled-back transaction so L2E uses the same validate/preflight/S3
+-- absent). Load authored L2E content from the real generated 0.3.42 package
+-- (weeks 1–2 fixture; no host python — supabase test db has none) and insert
+-- it in this rolled-back transaction so L2E uses the same validate/preflight/S3
 -- path as every other hub — no allowlist.
-create temp table l2e_pkg_raw (body text);
-\copy l2e_pkg_raw from program 'python3 scripts/validation/print_generated_package_json.py l2e-week-12-0.3.42.package.json || python3 ../../scripts/validation/print_generated_package_json.py l2e-week-12-0.3.42.package.json'
+\ir fixtures/l2e_cross_hub_package.sql
 
 insert into platform.curriculum_publications (
   hub_code, course_key, package_version, schema_version, source_package_version,
@@ -22,29 +22,19 @@ select
   '0.1.0',
   '0.1.0',
   'published',
-  convert_from(decode(btrim(raw.body), 'base64'), 'utf8')::jsonb,
-  encode(
-    extensions.digest(
-      convert_from(decode(btrim(raw.body), 'base64'), 'utf8')::jsonb::text,
-      'sha256'
-    ),
-    'hex'
-  ),
+  pg_temp.l2e_cross_hub_package(),
+  encode(extensions.digest(pg_temp.l2e_cross_hub_package()::text, 'sha256'), 'hex'),
   'L2E generated package (test load)',
   'cross-hub fingerprint test',
-  'Rolled-back load of supabase/data/generated/l2e-week-12-0.3.42.package.json',
+  'Rolled-back load of real L2E 0.3.42 weeks 1–2 from generated package JSON',
   (select id from auth.users order by created_at nulls last, id limit 1),
   'TEST-L2E-PACKAGE-LOAD'
-from l2e_pkg_raw as raw
-where raw.body is not null
-  and btrim(raw.body) <> ''
-  and jsonb_typeof(convert_from(decode(btrim(raw.body), 'base64'), 'utf8')::jsonb) = 'object'
-  and not exists (
-    select 1
-    from platform.curriculum_publications as publication
-    where publication.hub_code = 'l2e-exploring-emerging-digital-technologies'
-      and publication.status = 'published'
-  );
+where not exists (
+  select 1
+  from platform.curriculum_publications as publication
+  where publication.hub_code = 'l2e-exploring-emerging-digital-technologies'
+    and publication.status = 'published'
+);
 
 select plan(11);
 
@@ -79,8 +69,12 @@ select ok(
 
 select ok(
   exists (
-    select 1 from platform.curriculum_publications
-    where hub_code = 'l2e-exploring-emerging-digital-technologies' and status = 'published'
+    select 1
+    from platform.curriculum_publications as publication
+    cross join lateral jsonb_array_elements(publication.package->'activities') as act(value)
+    where publication.hub_code = 'l2e-exploring-emerging-digital-technologies'
+      and publication.status = 'published'
+      and act.value->>'id' = 'week-2-iot-sectors'
   ),
   'Exploring New and Emerging Digital Technologies (L2E) has a live published package'
 );
