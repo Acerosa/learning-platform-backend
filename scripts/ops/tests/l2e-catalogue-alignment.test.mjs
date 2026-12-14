@@ -29,6 +29,10 @@ const WEEK12_PKG_PATH = join(
   ROOT,
   "supabase/data/generated/l2e-week-12-0.3.42.package.json"
 );
+const WEEKS1314_PKG_PATH = join(
+  ROOT,
+  "supabase/data/generated/l2e-weeks-13-14-0.3.51.package.json"
+);
 
 const SERVER_MARKED = new Set([
   "single-choice",
@@ -224,4 +228,39 @@ test("generated L2E 0.3.42 Week 12 package adds costs and drawbacks without chan
     const after = pkg.activities.find((a) => a.id === id);
     assert.deepEqual(after, before, id);
   }
+});
+
+test("generated L2E 0.3.51 Weeks 13-14 package adds risks and legal-ethical content without dropping earlier ids", () => {
+  const pkg = JSON.parse(readFileSync(WEEKS1314_PKG_PATH, "utf8"));
+  const baseline = JSON.parse(readFileSync(WEEK12_PKG_PATH, "utf8"));
+  const { issues, keys, activityPairs } = markingManifest(pkg);
+  assert.equal(issues.length, 0, issues.join("\n"));
+  assert.equal(activityPairs.size, 322);
+  assert.equal(pkg.version, "0.3.51");
+  assert.equal(pkg.activities.filter((a) => a.id.startsWith("week-13-")).length, 25);
+  assert.equal(pkg.activities.filter((a) => a.id.startsWith("week-14-")).length, 25);
+  const previousIds = baseline.activities.map((a) => a.id).sort();
+  const carriedIds = pkg.activities
+    .map((a) => a.id)
+    .filter((id) => !id.startsWith("week-13-") && !id.startsWith("week-14-"))
+    .sort();
+  assert.deepEqual(carriedIds, previousIds);
+  assert.equal(pkg.weeks.length, 14);
+  assert.equal(
+    pkg.weeks.find((week) => week.id === "week-13")?.metadata?.status,
+    "planned"
+  );
+  assert.equal(
+    pkg.weeks.find((week) => week.id === "week-14")?.metadata?.status,
+    "planned"
+  );
+  assert.ok(keys.has("week-13-starter-q1"));
+  assert.ok(keys.has("week-13-cost-vs-risk-q1:r1"));
+  assert.ok(keys.has("week-13-reflection-q"));
+  assert.ok(keys.has("week-14-starter-q1"));
+  assert.ok(keys.has("week-14-legal-ethical-both-q1:le1"));
+  assert.ok(keys.has("week-14-reflection-q"));
+  assert.ok(activityPairs.has("week-12-reflection@0.1.0"));
+  assert.ok(activityPairs.has("week-13-reflection@0.1.0"));
+  assert.ok(activityPairs.has("week-14-reflection@0.1.0"));
 });

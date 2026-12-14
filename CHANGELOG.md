@@ -22,6 +22,19 @@ MVP baseline: hub registration, Week 1 catalogue publication, and evidence-only
 
 ### Added
 
+- L2E curriculum package `0.3.51` publishes Weeks 13–14 (risks of emerging
+  technologies; legal and ethical issues including UK GDPR, copyright and
+  patents). Total activities 322 across 14 teaching weeks. Weeks 13–14 remain
+  `planned` until posted via `admin_api.set_week_visibility`. Migration
+  `20261214190000_publish_l2e_weeks_13_14_0_3_51` preserves existing week and
+  session visibility from published `0.3.50`. Assignments for `L2E-DELIVERY-A`
+  are provisioned idempotently. Prior activity versions and learner progress
+  remain.
+- Migration `20261214180000_l2e_sync_unresolved_marking_fingerprints` syncs
+  `structure_fingerprint` for 22 historical L2E single-choice marking rows so
+  `assert_package_marking_coverage` can pass without changing correct answers
+  or learner responses.
+
 - L2E curriculum package `0.3.42` publishes Week 12 (costs and drawbacks of
   emerging technologies: hardware, software, training and change management).
   Total activities 272. Migration
