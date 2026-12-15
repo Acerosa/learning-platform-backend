@@ -38,6 +38,12 @@ new migration. Canonical `lp.content` packages use
 `docs/content-publication.md`. The generators do not modify a database or
 deploy anything.
 
+L2E teaching-week releases (catalogues such as `0.3.51` / `0.3.52`) use
+reviewed publish migrations that embed the hub package. Follow
+`docs/l2e-publication-workflow.md`. Hosted apply uses the authorised Supabase
+CLI after merge; Supabase MCP is not part of that established path. Migration
+repair is conditional after a verified apply when history was not recorded.
+
 ## Local validation
 
 ```bash
