@@ -33,6 +33,10 @@ const WEEKS1314_PKG_PATH = join(
   ROOT,
   "supabase/data/generated/l2e-weeks-13-14-0.3.51.package.json"
 );
+const WEEKS1517_PKG_PATH = join(
+  ROOT,
+  "supabase/data/generated/l2e-weeks-15-17-0.3.52.package.json"
+);
 
 const SERVER_MARKED = new Set([
   "single-choice",
@@ -263,4 +267,50 @@ test("generated L2E 0.3.51 Weeks 13-14 package adds risks and legal-ethical cont
   assert.ok(activityPairs.has("week-12-reflection@0.1.0"));
   assert.ok(activityPairs.has("week-13-reflection@0.1.0"));
   assert.ok(activityPairs.has("week-14-reflection@0.1.0"));
+});
+
+test("generated L2E 0.3.52 Weeks 15-17 package adds sector research uses and impacts without dropping earlier ids", () => {
+  const pkg = JSON.parse(readFileSync(WEEKS1517_PKG_PATH, "utf8"));
+  const baseline = JSON.parse(readFileSync(WEEKS1314_PKG_PATH, "utf8"));
+  const { issues, keys, activityPairs } = markingManifest(pkg);
+  assert.equal(issues.length, 0, issues.join("\n"));
+  assert.equal(activityPairs.size, 397);
+  assert.equal(pkg.version, "0.3.52");
+  assert.equal(pkg.activities.filter((a) => a.id.startsWith("week-15-")).length, 25);
+  assert.equal(pkg.activities.filter((a) => a.id.startsWith("week-16-")).length, 25);
+  assert.equal(pkg.activities.filter((a) => a.id.startsWith("week-17-")).length, 25);
+  const previousIds = baseline.activities.map((a) => a.id).sort();
+  const carriedIds = pkg.activities
+    .map((a) => a.id)
+    .filter(
+      (id) =>
+        !id.startsWith("week-15-") &&
+        !id.startsWith("week-16-") &&
+        !id.startsWith("week-17-")
+    )
+    .sort();
+  assert.deepEqual(carriedIds, previousIds);
+  assert.equal(pkg.weeks.length, 17);
+  assert.equal(
+    pkg.weeks.find((week) => week.id === "week-15")?.metadata?.status,
+    "planned"
+  );
+  assert.equal(
+    pkg.weeks.find((week) => week.id === "week-16")?.metadata?.status,
+    "planned"
+  );
+  assert.equal(
+    pkg.weeks.find((week) => week.id === "week-17")?.metadata?.status,
+    "planned"
+  );
+  assert.ok(keys.has("week-15-sector-or-organisation-q1"));
+  assert.ok(keys.has("week-15-reflection-q"));
+  assert.ok(keys.has("week-16-starter-q1"));
+  assert.ok(keys.has("week-16-reflection-q"));
+  assert.ok(keys.has("week-17-starter-q1"));
+  assert.ok(keys.has("week-17-reflection-q"));
+  assert.ok(activityPairs.has("week-14-reflection@0.1.0"));
+  assert.ok(activityPairs.has("week-15-reflection@0.1.0"));
+  assert.ok(activityPairs.has("week-16-reflection@0.1.0"));
+  assert.ok(activityPairs.has("week-17-reflection@0.1.0"));
 });
